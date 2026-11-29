@@ -2,7 +2,7 @@
 import { appConsole } from "./app-console";
 
 // Typy danych
-type DayType = "free" | "morning" | "afternoon" | "bis" | "night";
+type DayType = "free" | "morning" | "afternoon" | "bis" | "night" | "unknown";
 
 type TimeMinutes = number;
 
@@ -89,39 +89,49 @@ export const scheduleGenerator = {
     };
   },
 
-  // Określanie rodzaju dnia
+  // Określanie rodzaju dnia na podstawie nazw zadań
   getDayType(tasks: ScheduleTask[]): DayType {
 
-    // Brak zadań oznacza dzień wolny
     if (tasks.length === 0) {
       return "free";
     }
 
-    const firstTask = tasks[0];
-    const lastTask = tasks[tasks.length - 1];
+    const taskTypes = new Set(
+      tasks.map(task => {
+        const match = task.task.match(/-(a|b|d1|d2|n)$/);
+        return match ? match[1] : null;
+      })
+    );
 
-    // Służba nocna przechodząca przez północ
-    if (
-      firstTask.startTime < 1440 &&
-      lastTask.finishTime > 1620
-    ) {
-      return "night";
+    // Co najmniej jedno nierozpoznane zadanie
+    if (taskTypes.has(null)) {
+      return "unknown";
     }
 
-    const noon = 12 * 60;
+    const hasMorning =
+      taskTypes.has("a") || taskTypes.has("d1");
 
-    const hasMorning = tasks.some(task => task.startTime < noon);
-    const hasAfternoon = tasks.some(task => task.startTime >= noon);
+    const hasAfternoon =
+      taskTypes.has("b") || taskTypes.has("d2");
 
-    if (hasMorning && hasAfternoon) {
+    const hasNight = taskTypes.has("n");
+
+    // Różne typy służb
+    const typesCount = [
+      hasMorning,
+      hasAfternoon,
+      hasNight
+    ].filter(Boolean).length;
+
+    if (typesCount > 1) {
       return "bis";
     }
 
-    if (hasMorning) {
-      return "morning";
-    }
+    if (hasMorning) return "morning";
+    if (hasAfternoon) return "afternoon";
+    if (hasNight) return "night";
 
-    return "afternoon";
+    return "unknown";
   },
 
   // Parsowanie całego pliku
@@ -175,6 +185,12 @@ export const scheduleGenerator = {
     // Określamy rodzaj każdego dnia
     days.forEach(day => {
       day.dayType = this.getDayType(day.tasks);
+
+      if (day.dayType === "unknown") {
+        appConsole.log(
+          `Niezidentyfikowany dzień: ${day.number} ${day.dayOfWeek}`
+        );
+      }
     });
 
     return {
