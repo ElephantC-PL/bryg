@@ -1,19 +1,41 @@
+
 ---
 import UserInfo from "../components/UserInfo.astro";
+import Calendar from "../components/Calendar/Calendar.astro";
 
 import { config } from "../config";
 import { usersApi } from "../lib/api/users";
+import { daysApi } from "../lib/api/days";
 
-let user = null;
-let error = null;
+const { month, year } = config.calendar;
 
-try {
-  user = await usersApi.getByNumber(config.userNumber);
-} catch (err) {
-  error = err instanceof Error
-    ? err.message
-    : "Nieznany błąd podczas pobierania użytkownika.";
-}
+// Pobieranie danych równolegle
+const [userResult, daysResult] = await Promise.allSettled([
+  usersApi.getByNumber(config.userNumber),
+  daysApi.getByMonth(month, year)
+]);
+
+// Dane użytkownika
+const user = userResult.status === "fulfilled"
+  ? userResult.value
+  : null;
+
+const userError = userResult.status === "rejected"
+  ? userResult.reason instanceof Error
+    ? userResult.reason.message
+    : "Nieznany błąd podczas pobierania użytkownika."
+  : null;
+
+// Dane kalendarza
+const days = daysResult.status === "fulfilled"
+  ? daysResult.value
+  : null;
+
+const daysError = daysResult.status === "rejected"
+  ? daysResult.reason instanceof Error
+    ? daysResult.reason.message
+    : "Nie udało się pobrać kalendarza."
+  : null;
 ---
 
 <html lang="pl">
@@ -24,17 +46,20 @@ try {
   </head>
 
   <body>
-
     <main>
       <h1>BRYG</h1>
 
       {user ? (
         <UserInfo user={user} />
       ) : (
-        <p>Nie udało się pobrać danych użytkownika: {error}</p>
+        <p>Nie udało się pobrać danych użytkownika: {userError}</p>
+      )}     
+
+      {days ? (
+          <Calendar days={days} month={month} year={year} />
+      ) : (
+        <p>Błąd pobierania kalendarza: {daysError}</p>
       )}
-
     </main>
-
   </body>
 </html>

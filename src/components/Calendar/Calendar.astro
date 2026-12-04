@@ -1,0 +1,74 @@
+---
+import CalendarDay from "./CalendarDay.astro";
+import type { CalendarDay as CalendarDayType } from "../../types/calendar";
+
+interface Props {
+  days: CalendarDayType[];
+  month: number;
+  year: number;
+}
+
+const { days, month, year } = Astro.props;
+
+const monthNames = [
+  "Styczeń",
+  "Luty",
+  "Marzec",
+  "Kwiecień",
+  "Maj",
+  "Czerwiec",
+  "Lipiec",
+  "Sierpień",
+  "Wrzesień",
+  "Październik",
+  "Listopad",
+  "Grudzień"
+];
+
+const monthName = monthNames[month - 1] ?? "Nieznany miesiąc";
+---
+
+<section class="calendar">
+  <header class="calendar__header">
+    <h2>{monthName} {year}</h2>
+    <span>{days.length} dni</span>
+  </header>
+
+  <div class="calendar__days">
+    {days.map(day => (
+      <CalendarDay day={day} />
+    ))}
+  </div>
+</section>
+
+<style>
+  .calendar {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .calendar__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .calendar__header h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+
+  .calendar__header span {
+    color: #6b7280;
+    font-size: 0.875rem;
+  }
+
+  .calendar__days {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+</style>

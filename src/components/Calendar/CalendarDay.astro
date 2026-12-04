@@ -1,0 +1,116 @@
+---
+import type { CalendarDay as CalendarDayType } from "../../types/calendar";
+
+interface Props {
+  day: CalendarDayType;
+}
+
+const { day } = Astro.props;
+
+const dayNames: Record<number, string> = {
+  1: "Pon",
+  2: "Wt",
+  3: "Śr",
+  4: "Czw",
+  5: "Pt",
+  6: "Sob",
+  7: "Nd"
+};
+
+const dayTypeLabels: Record<CalendarDayType["dayType"], string> = {
+  normal: "Dzień roboczy",
+  school_break: "Przerwa szkolna",
+  weekend: "Weekend",
+  holiday: "Święto",
+  special: "Dzień specjalny"
+};
+---
+
+<article class={`calendar-day calendar-day--${day.dayType}`}>
+  <div class="calendar-day__header">
+    <div class="calendar-day__date">
+      <span class="calendar-day__weekday">
+        {dayNames[day.dayOfWeek]}
+      </span>
+
+      <span class="calendar-day__number">
+        {String(day.day).padStart(2, "0")}
+      </span>
+    </div>
+
+    <span class="calendar-day__type">
+      {dayTypeLabels[day.dayType]}
+    </span>
+  </div>
+
+  <div class="calendar-day__content">
+    <!-- W przyszłości pojawią się tutaj komponenty danego dnia -->
+  </div>
+</article>
+
+<style>
+  .calendar-day {
+    padding: 12px 16px;
+    border: 1px solid #d1d5db;
+    border-left: 5px solid #9ca3af;
+    border-radius: 8px;
+    background: white;
+  }
+
+  .calendar-day__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .calendar-day__date {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .calendar-day__weekday {
+    min-width: 32px;
+    font-weight: 600;
+    color: #6b7280;
+  }
+
+  .calendar-day__number {
+    font-size: 1.25rem;
+    font-weight: 700;
+  }
+
+  .calendar-day__type {
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .calendar-day--normal {
+    border-left-color: #6b7280;
+  }
+
+  .calendar-day--school_break {
+    border-left-color: #d97706;
+    background: #fffbeb;
+  }
+
+  .calendar-day--weekend {
+    border-left-color: #64748b;
+    background: #f1f5f9;
+  }
+
+  .calendar-day--holiday {
+    border-left-color: #dc2626;
+    background: #fef2f2;
+  }
+
+  .calendar-day--special {
+    border-left-color: #2563eb;
+    background: #eff6ff;
+  }
+
+  .calendar-day__content {
+    margin-top: 12px;
+  }
+</style>
