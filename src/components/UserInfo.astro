@@ -1,0 +1,13 @@
+---
+import type { User } from "../types/user";
+
+interface Props {
+  user: User;
+}
+
+const { user } = Astro.props;
+---
+
+<div class="user-info">
+  <p>{user.firstName} {user.lastName} {user.number}</p>
+</div>
