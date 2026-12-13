@@ -1,8 +1,8 @@
 export const config = {
     apiUrl: import.meta.env.API_URL,
-    userNumber: "437",
+    userNumber: 437,
     calendar: {
-        month: 12,
+        month: 11,
         year: 2026
     }
 };

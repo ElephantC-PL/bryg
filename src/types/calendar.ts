@@ -1,3 +1,5 @@
+import type { DayOff, Reserve, TaskDay } from "../types/schedule";
+
 export type DayType =
   | "normal"
   | "school_break"
@@ -10,4 +12,7 @@ export interface CalendarDay {
   day: number;
   dayOfWeek: number;
   dayType: DayType;
+  dayOff: DayOff | null;
+  reserve: Reserve | null;
+  tasks: TaskDay[];
 }

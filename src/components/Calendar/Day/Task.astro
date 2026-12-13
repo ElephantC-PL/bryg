@@ -1,0 +1,328 @@
+---
+import type { TaskDay } from "../../../types/schedule";
+
+interface Props {
+  taskDay: TaskDay;
+}
+
+const { taskDay } = Astro.props;
+
+const formatTime = (time: string): string => {
+  return time.slice(0, 5);
+};
+
+type TaskEndpoint = {
+  label: string;
+  stop: string;
+};
+
+const depot: TaskEndpoint = {
+  label: "Zajezdnia",
+  stop: "Zajezdnia"
+};
+
+let startPoint = { ...depot };
+let endPoint = { ...depot };
+
+const shiftType = taskDay.task.shiftType;
+
+const matchingChange = taskDay.changes.find(({ change }) => {
+  if (shiftType === "a" && change.type === "a/b") return true;
+  if (shiftType === "b" && (change.type === "a/b" || change.type === "b/c")) return true;
+  if (shiftType === "c" && change.type === "b/c") return true;
+
+  return false;
+});
+
+if (matchingChange) {
+  const changePoint = {
+    label: "Przystanek",
+    stop: `${matchingChange.change.stop.name} ${matchingChange.change.stopVariant.name}`
+  };
+
+  if (
+    (shiftType === "a" && matchingChange.change.type === "a/b") ||
+    (shiftType === "b" && matchingChange.change.type === "b/c")
+  ) {
+    endPoint = changePoint;
+  } else {
+    startPoint = changePoint;
+  }
+}
+
+const sortedChanges = [...taskDay.changes].sort((a, b) => {
+  const order: Record<string, number> = {
+    "a/b": 0,
+    "b/c": 1
+  };
+
+  return order[a.change.type] - order[b.change.type];
+});
+---
+
+<div class="task">
+    <div class="task__main">
+        <span class="task__line">
+            {taskDay.line.name}
+        </span>
+        <span class="task__separator">.</span>
+        <span class="task__brigade">
+            {taskDay.brigade.number}
+        </span>
+        <span class="task__separator">-</span>
+        <span class="task__shift">
+            {taskDay.task.shiftType.toUpperCase()}
+        </span>
+    </div>
+
+  <div class="task__hours">
+    <span>{formatTime(taskDay.task.startTime)}</span>
+    <span class="task__separator">–</span>
+    <span>{formatTime(taskDay.task.endTime)}</span>
+  </div>
+
+  <div class="task__route">
+    <div class="task__endpoint">
+        <span class="task__endpoint-label">Początek</span>
+        <span class="task__endpoint-name">{startPoint.stop}</span>
+    </div>
+
+    <div class="task__endpoint">
+        <span class="task__endpoint-label">Koniec</span>
+        <span class="task__endpoint-name">{endPoint.stop}</span>
+    </div>
+    </div>
+    {sortedChanges.length > 0 && (
+    <div class="task__drivers">
+        {sortedChanges.map(({ change, driver }) => (
+        <div
+            class:list={[
+            "task__driver",
+            { "task__driver--modified": driver.isModified }
+            ]}
+        >
+            <span class="task__driver-label">
+            Zmiennik {change.type}:
+            </span>
+
+            <span class="task__driver-name">
+            {[
+                driver.number,
+                driver.firstName,
+                driver.lastName
+            ].filter(Boolean).join(" ")}
+            </span>
+        </div>
+        ))}
+    </div>
+    )}
+
+    <div class="task__vehicle">
+        <span class="task__vehicle-label">Pojazd:</span>
+        <span class="task__vehicle-number">{taskDay.vehicle.number}</span>
+        <span class="task__vehicle-fuel">{taskDay.vehicle.fuelType}</span>
+    </div>
+
+    <div class="task__links">
+  <a
+    href={taskDay.line.mapPdfUrl}
+    target="_blank"
+    rel="noopener noreferrer"
+    class="task__link"
+  >
+    Mapa przejazdu
+  </a>
+
+  <a
+    href={taskDay.brigade.schedulePdfUrl}
+    target="_blank"
+    rel="noopener noreferrer"
+    class="task__link"
+  >
+    Rozkład jazdy
+  </a>
+
+ {taskDay.changes.map(({ change }) => {
+  const stopName = `${change.stop.name} ${change.stopVariant.name}`;
+
+  return (
+    <a
+      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+        `Toruń ${stopName}`
+      )}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="task__link"
+    >
+      {stopName}
+    </a>
+  );
+})}
+</div>
+</div>
+
+<style>
+  .task {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: #ecfdf5;
+    color: #065f46;
+  }
+
+  .task__main {
+        display: flex;
+        align-items: baseline;
+        gap: 6px;
+    }
+
+    .task__line {
+     font-size: 1.4rem;
+        font-weight: 800;
+    }
+
+    .task__brigade,
+    .task__shift {
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    .task__separator {
+        font-size: 1rem;
+        color: #6ee7b7;
+    }
+
+  .task__hours {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 1.2rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .task__separator {
+    color: #6ee7b7;
+  }
+
+  .task__route {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #d1fae5;
+}
+
+.task__endpoint {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.task__endpoint-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #047857;
+  text-transform: uppercase;
+}
+
+.task__endpoint-name {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #065f46;
+}
+
+.task__drivers {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #d1fae5;
+}
+
+.task__driver {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.8rem;
+}
+
+.task__driver-label {
+  color: #047857;
+  font-weight: 600;
+}
+
+.task__driver-name {
+  color: #065f46;
+  font-weight: 500;
+}
+
+.task__driver--modified .task__driver-label,
+.task__driver--modified .task__driver-name {
+  color: #dc2626;
+  font-weight: 700;
+}
+.task__vehicle {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #d1fae5;
+  font-size: 0.8rem;
+}
+
+.task__vehicle-label {
+  color: #047857;
+  font-weight: 600;
+}
+
+.task__vehicle-number {
+  color: #065f46;
+  font-weight: 700;
+}
+
+.task__vehicle-fuel {
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: #d1fae5;
+  color: #065f46;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+.task__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #d1fae5;
+}
+
+.task__link {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 5px;
+  background: #d1fae5;
+  color: #047857;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.task__link:hover {
+  background: #a7f3d0;
+  color: #064e3b;
+}
+</style>

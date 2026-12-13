@@ -1,11 +1,19 @@
 ---
 import type { CalendarDay as CalendarDayType } from "../../types/calendar";
+import DayOff from "./Day/DayOff.astro";
+import Reserve from "./Day/Reserve.astro";
+import Task from "./Day/Task.astro";
 
 interface Props {
   day: CalendarDayType;
 }
 
 const { day } = Astro.props;
+
+const isModified =
+  day.dayOff?.isModified === true ||
+  day.reserve?.isModified === true ||
+  day.tasks.some(task => task.isModified);
 
 const dayNames: Record<number, string> = {
   1: "Pon",
@@ -26,7 +34,9 @@ const dayTypeLabels: Record<CalendarDayType["dayType"], string> = {
 };
 ---
 
-<article class={`calendar-day calendar-day--${day.dayType}`}>
+<article class:list={[
+  "calendar-day", `calendar-day--${day.dayType}`, { "calendar-day--modified": isModified }
+]}>
   <div class="calendar-day__header">
     <div class="calendar-day__date">
       <span class="calendar-day__weekday">
@@ -38,13 +48,24 @@ const dayTypeLabels: Record<CalendarDayType["dayType"], string> = {
       </span>
     </div>
 
+    {isModified && (
+      <span class="calendar-day__modified">
+        Zmieniony
+      </span>
+    )}
+
     <span class="calendar-day__type">
       {dayTypeLabels[day.dayType]}
     </span>
   </div>
 
   <div class="calendar-day__content">
-    <!-- W przyszłości pojawią się tutaj komponenty danego dnia -->
+    <!-- <pre>{JSON.stringify(day, null, 2)}</pre> -->
+    {day.dayOff && <DayOff dayOff={day.dayOff} />}
+    {day.reserve && <Reserve reserve={day.reserve} />}
+   {day.tasks.map((taskDay) => (
+      <Task taskDay={taskDay} />
+    ))}
   </div>
 </article>
 
@@ -112,5 +133,22 @@ const dayTypeLabels: Record<CalendarDayType["dayType"], string> = {
 
   .calendar-day__content {
     margin-top: 12px;
+  }
+
+  .calendar-day--modified {
+    background: #fffbeb;
+    border: 2px solid #d97706;
+    box-shadow: inset 4px 0 0 #d97706;
+  }
+
+  .calendar-day__modified {
+    padding: 3px 7px;
+    border-radius: 4px;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
   }
 </style>

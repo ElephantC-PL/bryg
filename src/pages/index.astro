@@ -4,38 +4,33 @@ import UserInfo from "../components/UserInfo.astro";
 import Calendar from "../components/Calendar/Calendar.astro";
 
 import { config } from "../config";
-import { usersApi } from "../lib/api/users";
-import { daysApi } from "../lib/api/days";
+import { schedulesApi } from "../lib/api/schedule";
 
 const { month, year } = config.calendar;
 
 // Pobieranie danych równolegle
-const [userResult, daysResult] = await Promise.allSettled([
-  usersApi.getByNumber(config.userNumber),
-  daysApi.getByMonth(month, year)
-]);
+let user = null;
+let days = null;
+let userError = null;
+let daysError = null;
 
-// Dane użytkownika
-const user = userResult.status === "fulfilled"
-  ? userResult.value
-  : null;
+try {
+  const schedule = await schedulesApi.getByUserAndMonth(
+    config.userNumber,
+    month,
+    year
+  );
 
-const userError = userResult.status === "rejected"
-  ? userResult.reason instanceof Error
-    ? userResult.reason.message
-    : "Nieznany błąd podczas pobierania użytkownika."
-  : null;
+  user = schedule.user;
+  days = schedule.days;
+} catch (err) {
+  const errorMessage = err instanceof Error
+    ? err.message
+    : "Nie udało się pobrać grafiku.";
 
-// Dane kalendarza
-const days = daysResult.status === "fulfilled"
-  ? daysResult.value
-  : null;
-
-const daysError = daysResult.status === "rejected"
-  ? daysResult.reason instanceof Error
-    ? daysResult.reason.message
-    : "Nie udało się pobrać kalendarza."
-  : null;
+  userError = errorMessage;
+  daysError = errorMessage;
+}
 ---
 
 <html lang="pl">
@@ -46,6 +41,9 @@ const daysError = daysResult.status === "rejected"
   </head>
 
   <body>
+    <nav>
+      <a href="/panel">Panel administracyjny</a>
+    </nav>
     <main>
       <h1>BRYG</h1>
 

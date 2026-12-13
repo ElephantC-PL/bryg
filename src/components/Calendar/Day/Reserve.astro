@@ -1,0 +1,115 @@
+---
+import type { Reserve as ReserveType } from "../../../types/schedule";
+
+interface Props {
+  reserve: ReserveType;
+}
+
+const { reserve } = Astro.props;
+
+const formatTime = (time: string): string => {
+  return time.slice(0, 5);
+};
+
+const shiftTypeLabels: Record<string, string> = {
+  a: "Zmiana A",
+  b: "Zmiana B",
+  c: "Zmiana C",
+  n: "Zmiana N"
+};
+
+const shiftLabel = reserve.shiftType
+  ? shiftTypeLabels[reserve.shiftType]
+  : null;
+---
+
+<div class="reserve">
+  <div class="reserve__main">
+    <span class="reserve__label">Rezerwa</span>
+
+    <span class="reserve__hours">
+      {formatTime(reserve.startTime)}
+      <span class="reserve__separator">–</span>
+      {formatTime(reserve.endTime)}
+    </span>
+  </div>
+
+  <div class="reserve__details">
+    {shiftLabel && (
+      <span class="reserve__shift">
+        {shiftLabel}
+      </span>
+    )}
+
+    {reserve.isModified && (
+      <span class="reserve__modified">
+        Zmieniona
+      </span>
+    )}
+  </div>
+</div>
+
+<style>
+  .reserve {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: #ede9fe;
+    color: #5b21b6;
+  }
+
+  .reserve__main {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .reserve__label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #7c3aed;
+  }
+
+  .reserve__hours {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .reserve__separator {
+    color: #a78bfa;
+  }
+
+  .reserve__details {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .reserve__shift,
+  .reserve__modified {
+    padding: 3px 7px;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+
+  .reserve__shift {
+    background: #ddd6fe;
+    color: #5b21b6;
+  }
+
+  .reserve__modified {
+    background: #fef3c7;
+    color: #92400e;
+  }
+</style>

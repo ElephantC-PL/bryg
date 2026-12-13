@@ -1,0 +1,159 @@
+---
+import { stopsApi } from "../../lib/api/stops";
+import type { Stop, StopVariant } from "../../types/stop";
+
+let stops: Stop[] = [];
+let variants: StopVariant[] = [];
+
+let stopsError: string | null = null;
+let variantsError: string | null = null;
+
+try {
+  stops = await stopsApi.getAll();
+} catch (err) {
+  stopsError = err instanceof Error
+    ? err.message
+    : "Nie udało się pobrać przystanków.";
+}
+
+try {
+  variants = await stopsApi.getAllVariants();
+} catch (err) {
+  variantsError = err instanceof Error
+    ? err.message
+    : "Nie udało się pobrać wariantów przystanków.";
+}
+---
+
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Przystanki | Panel BRYG</title>
+  </head>
+
+  <body>
+    <nav>
+      <a href="/panel">Powrót do panelu</a>
+    </nav>  
+    <main>
+      <h1>Przystanki</h1>     
+      <h2>Dodawanie przystanku</h2>
+        <form id="add-stop-form">
+            <input
+                type="text"
+                name="name"
+                placeholder="Nazwa przystanku"
+                required
+            />
+
+            <button type="submit">Dodaj</button>
+            </form>
+
+            <p id="form-message"></p>
+        <h2>Lista przystanków</h2>
+      {stopsError ? (
+        <p>Błąd pobierania przystanków: {stopsError}</p>
+      ) : (
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Nazwa</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {stops.map((stop) => (
+              <tr>
+                <td>{stop.id}</td>
+                <td>{stop.name}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+       <h2>Lista wariantów przystanków</h2>
+
+
+{variantsError ? (
+  <p>Błąd pobierania wariantów: {variantsError}</p>
+) : (
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Przystanek</th>
+        <th>Numer wariantu</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      {variants.map((variant) => (
+        <tr>
+          <td>{variant.id}</td>
+          <td>{variant.stopName}</td>
+          <td>{variant.number}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+)}
+    </main>
+
+    <script>
+  const form = document.querySelector<HTMLFormElement>(
+    "#add-stop-form"
+  );
+
+  const message = document.querySelector<HTMLParagraphElement>(
+    "#form-message"
+  );
+
+  form?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    if (!form || !message) return;
+
+    const formData = new FormData(form);
+    const name = String(formData.get("name") ?? "").trim();
+
+    if (!name) return;
+
+    const button = form.querySelector<HTMLButtonElement>(
+      'button[type="submit"]'
+    );
+
+    if (button) button.disabled = true;
+
+    message.textContent = "Dodawanie przystanku...";
+
+    try {
+        const response = await fetch(
+        `${import.meta.env.PUBLIC_API_URL}/stops/`,
+        {
+            method: "POST",
+            headers: {
+            "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ name })
+        }
+        );
+
+      if (!response.ok) {
+        throw new Error("Nie udało się dodać przystanku.");
+      }
+
+      window.location.reload();
+    } catch (error) {
+      message.textContent = error instanceof Error
+        ? error.message
+        : "Wystąpił nieoczekiwany błąd.";
+    } finally {
+      if (button) button.disabled = false;
+    }
+  });
+</script>
+  </body>
+</html>
