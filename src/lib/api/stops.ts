@@ -11,6 +11,13 @@ export const stopsApi = {
   },
 
     create(name: string): Promise<Stop> {
-     return api.post<Stop>("/stops/", { name });
+         return api.post<Stop>("/stops/", { name });
+    },
+
+    createVariant(stopId: number, number: string): Promise<StopVariant> {
+        return api.post<StopVariant>("/stops/variants", {
+            stopId,
+            number
+        });
     }
 };

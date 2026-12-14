@@ -37,7 +37,8 @@ try {
       <a href="/panel">Powrót do panelu</a>
     </nav>  
     <main>
-      <h1>Przystanki</h1>     
+      <h1>Przystanki</h1>   
+
       <h2>Dodawanie przystanku</h2>
         <form id="add-stop-form">
             <input
@@ -51,6 +52,32 @@ try {
             </form>
 
             <p id="form-message"></p>
+
+        <h2>Dodawanie wariantu przystanku</h2>
+
+        <form id="add-variant-form">
+        <select name="stopId" required>
+            <option value="">Wybierz przystanek</option>
+
+            {stops.map((stop) => (
+            <option value={stop.id}>
+                {stop.name}
+            </option>
+            ))}
+        </select>
+
+        <input
+            type="text"
+            name="number"
+            placeholder="Numer wariantu (np. 02)"
+            required
+        />
+
+        <button type="submit">Dodaj wariant</button>
+        </form>
+
+        <p id="variant-form-message"></p>
+
         <h2>Lista przystanków</h2>
       {stopsError ? (
         <p>Błąd pobierania przystanków: {stopsError}</p>
@@ -101,6 +128,395 @@ try {
   </table>
 )}
     </main>
+
+<style> 
+
+/* =========================================
+   BRYG — STRONA PRZYSTANKÓW
+========================================= */
+
+:global(*) {
+  box-sizing: border-box;
+}
+
+:global(html) {
+  min-height: 100%;
+  background: #f3f6f5;
+}
+
+:global(body) {
+  margin: 0;
+  min-height: 100vh;
+  background: #f3f6f5;
+  color: #1e293b;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* =========================================
+   NAWIGACJA
+========================================= */
+
+nav {
+  width: 100%;
+  padding: 16px max(24px, calc((100% - 1200px) / 2));
+  background: #123b32;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #ecfdf5;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+nav a::before {
+  content: "←";
+  font-size: 1.2rem;
+}
+
+nav a:hover {
+  color: #86efac;
+}
+
+/* =========================================
+   GŁÓWNY UKŁAD
+========================================= */
+
+main {
+  width: min(1200px, calc(100% - 40px));
+  margin: 36px auto 60px;
+}
+
+main > h1 {
+  margin: 0 0 32px;
+  padding-bottom: 18px;
+  border-bottom: 3px solid #059669;
+  color: #123b32;
+  font-size: clamp(2rem, 4vw, 2.7rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+main > h2 {
+  margin: 38px 0 18px;
+  color: #123b32;
+  font-size: 1.4rem;
+  font-weight: 750;
+}
+
+main > h2:first-of-type {
+  margin-top: 0;
+}
+
+/* =========================================
+   FORMULARZE
+========================================= */
+
+#add-stop-form,
+#add-variant-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 16px;
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 24px;
+  border: 1px solid #e2e8e5;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.045);
+  transition: box-shadow 0.2s;
+}
+
+#add-stop-form:hover,
+#add-variant-form:hover {
+  box-shadow: 0 5px 18px rgba(15, 23, 42, 0.07);
+}
+
+/* Pola formularzy */
+
+#add-stop-form input,
+#add-variant-form input,
+#add-variant-form select {
+  flex: 1 1 220px;
+  min-width: 0;
+  min-height: 50px;
+  padding: 11px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #fff;
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 1rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+#add-stop-form input::placeholder,
+#add-variant-form input::placeholder {
+  color: #94a3b8;
+}
+
+#add-stop-form input:hover,
+#add-variant-form input:hover,
+#add-variant-form select:hover {
+  border-color: #94a3b8;
+}
+
+#add-stop-form input:focus,
+#add-variant-form input:focus,
+#add-variant-form select:focus {
+  outline: none;
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.14);
+}
+
+/* Przyciski */
+
+#add-stop-form button,
+#add-variant-form button {
+  flex: 0 0 auto;
+  min-height: 50px;
+  padding: 11px 24px;
+  border: none;
+  border-radius: 9px;
+  background: #059669;
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 750;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(5, 150, 105, 0.15);
+  transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+}
+
+#add-stop-form button:hover:not(:disabled),
+#add-variant-form button:hover:not(:disabled) {
+  background: #047857;
+  box-shadow: 0 5px 12px rgba(5, 150, 105, 0.22);
+  transform: translateY(-1px);
+}
+
+#add-stop-form button:active:not(:disabled),
+#add-variant-form button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+#add-stop-form button:disabled,
+#add-variant-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* =========================================
+   KOMUNIKATY FORMULARZY
+========================================= */
+
+#form-message,
+#variant-form-message {
+  min-height: 0;
+  margin: 12px 0 28px;
+  padding: 0;
+  color: #475569;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+/* =========================================
+   TABELE
+========================================= */
+
+main > table {
+  width: 100%;
+  margin: 0 0 36px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border: 1px solid #e2e8e5;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.045);
+}
+
+/* Nagłówki tabel */
+
+main > table th {
+  padding: 16px 18px;
+  background: #123b32;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: left;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+/* Komórki */
+
+main > table td {
+  padding: 15px 18px;
+  border-bottom: 1px solid #e5e7eb;
+  color: #334155;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  vertical-align: middle;
+}
+
+main > table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+main > table tbody tr:nth-child(even) {
+  background: #f8faf9;
+}
+
+main > table tbody tr:hover {
+  background: #ecfdf5;
+}
+
+/* Kolumna ID */
+
+main > table td:first-child {
+  width: 90px;
+  color: #64748b;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================
+   KOMUNIKATY BŁĘDÓW
+========================================= */
+
+main > p:not(#form-message):not(#variant-form-message) {
+  margin: 12px 0 28px;
+  padding: 16px 18px;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+/* =========================================
+   TABLET
+========================================= */
+
+@media (max-width: 800px) {
+  main {
+    width: calc(100% - 32px);
+    margin-top: 28px;
+  }
+
+  #add-stop-form,
+  #add-variant-form {
+    padding: 20px;
+  }
+
+  main > table th,
+  main > table td {
+    padding: 13px 12px;
+    font-size: 0.88rem;
+  }
+}
+
+/* =========================================
+   TELEFON
+========================================= */
+
+@media (max-width: 600px) {
+  nav {
+    padding: 15px 18px;
+  }
+
+  main {
+    width: calc(100% - 24px);
+    margin: 22px auto 40px;
+  }
+
+  main > h1 {
+    margin-bottom: 26px;
+    padding-bottom: 14px;
+  }
+
+  main > h2 {
+    margin-top: 30px;
+    font-size: 1.2rem;
+  }
+
+  #add-stop-form,
+  #add-variant-form {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 13px;
+    padding: 17px;
+    border-radius: 12px;
+  }
+
+  #add-stop-form input,
+  #add-variant-form input,
+  #add-variant-form select {
+    flex: none;
+    width: 100%;
+    min-height: 50px;
+    font-size: 16px;
+  }
+
+  #add-stop-form button,
+  #add-variant-form button {
+    width: 100%;
+    min-height: 54px;
+  }
+
+  #form-message,
+  #variant-form-message {
+    margin-bottom: 24px;
+  }
+
+  /* Tabele przewijane poziomo */
+
+  main > table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+    border-radius: 10px;
+  }
+
+  main > table th,
+  main > table td {
+    padding: 13px 14px;
+    font-size: 0.84rem;
+  }
+}
+
+/* =========================================
+   MAŁE TELEFONY
+========================================= */
+
+@media (max-width: 360px) {
+  main {
+    width: calc(100% - 18px);
+  }
+
+  #add-stop-form,
+  #add-variant-form {
+    padding: 13px;
+  }
+
+  #add-stop-form input,
+  #add-variant-form input,
+  #add-variant-form select {
+    padding: 10px;
+  }
+}
+
+</style>
 
     <script>
   const form = document.querySelector<HTMLFormElement>(
@@ -154,6 +570,63 @@ try {
       if (button) button.disabled = false;
     }
   });
+
+  const variantForm = document.querySelector<HTMLFormElement>(
+  "#add-variant-form"
+);
+
+const variantMessage = document.querySelector<HTMLParagraphElement>(
+  "#variant-form-message"
+);
+
+variantForm?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  if (!variantForm || !variantMessage) return;
+
+  const formData = new FormData(variantForm);
+
+  const stopId = Number(formData.get("stopId"));
+  const number = String(formData.get("number") ?? "").trim();
+
+  if (!stopId || !number) return;
+
+  const button = variantForm.querySelector<HTMLButtonElement>(
+    'button[type="submit"]'
+  );
+
+  if (button) button.disabled = true;
+
+  variantMessage.textContent = "Dodawanie wariantu...";
+
+  try {
+    const response = await fetch(
+      `${import.meta.env.PUBLIC_API_URL}/stops/variants`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          stopId,
+          number
+        })
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Nie udało się dodać wariantu przystanku.");
+    }
+
+    window.location.reload();
+  } catch (error) {
+    variantMessage.textContent = error instanceof Error
+      ? error.message
+      : "Wystąpił nieoczekiwany błąd.";
+  } finally {
+    if (button) button.disabled = false;
+  }
+});
 </script>
   </body>
 </html>

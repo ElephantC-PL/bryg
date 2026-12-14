@@ -1,4 +1,25 @@
 ---
+import { brigadesApi } from "../../lib/api/brigades";
+import type { Brigade } from "../../types/brigade";
+import { linesApi } from "../../lib/api/lines";
+import { stopsApi } from "../../lib/api/stops";
+
+let brigades: Brigade[] = [];
+let brigadesError: string | null = null;
+const lines = await linesApi.getAll();
+
+const [stops, variants] = await Promise.all([
+  stopsApi.getAll(),
+  stopsApi.getAllVariants()
+]);
+
+try {
+  brigades = await brigadesApi.getAll();
+} catch (err) {
+  brigadesError = err instanceof Error
+    ? err.message
+    : "Nie udało się pobrać brygad.";
+}
 ---
 
 <html lang="pl">
@@ -9,10 +30,928 @@
   </head>
 
   <body>
-    <main>
-      <h1>Panel – Brygady</h1>
-
+    <nav>
       <a href="/panel">Powrót do panelu</a>
+    </nav>  
+    <main>
+      <h1>Brygady</h1>
+
+      <h2>Dodawanie brygady</h2>      
+      <form id="brigadeForm">
+
+        <div class="brigade-row">
+        <h3>Brygada</h3>
+        <select id="lineId" name="lineId" required>
+            <option value="">Wybierz linię</option>
+            {lines.map((line) => (
+                <option value={line.id}>{line.name}</option>
+            ))}
+        </select>      
+        <label>
+            Numer brygady
+            <input
+            type="number"
+            id="brigadeNumber"
+            name="brigadeNumber"
+            min="1"
+            required
+            />
+        </label>
+        <label>
+            Typ dnia
+            <select id="dayType" name="dayType" required>
+            <option value="normal">Dni nauki szkolnej</option>
+            <option value="school_break">Ferie</option>
+            <option value="weekend">Soboty i niedziele</option>
+            <option value="holiday">Święta</option>
+            <option value="special">Specjalne</option>
+            </select>
+        </label>
+        <label>
+            Link do PDF rozkładu
+            <input
+            type="url"
+            id="schedulePdfUrl"
+            name="schedulePdfUrl"
+            placeholder="https://..."
+            />
+        </label>
+        </div>
+
+        <div class="task-row">
+        <h3>Zadanie A</h3>
+        <label>
+            Start
+            <input
+            type="time"
+            id="taskAStartTime"
+            name="taskAStartTime"
+            />
+        </label>
+        <label>
+            Koniec
+            <input
+            type="time"
+            id="taskAEndTime"
+            name="taskAEndTime"
+            />
+        </label>
+        <label>
+            Typ zmiany
+            <select id="taskAShiftType" name="taskAShiftType">
+            <option value="a" selected>A</option>
+            <option value="n">N</option>
+            </select>
+        </label>
+        </div>
+
+        <div class="task-row">
+        <h3>Zadanie B</h3>
+        <label>
+            Start
+            <input
+            type="time"
+            id="taskBStartTime"
+            name="taskBStartTime"
+            />
+        </label>
+        <label>
+            Koniec
+            <input
+            type="time"
+            id="taskBEndTime"
+            name="taskBEndTime"
+            />
+        </label>
+        </div>
+
+        <div class="task-row">
+        <h3>Zadanie C</h3>
+        <label>
+            Start
+            <input
+            type="time"
+            id="taskCStartTime"
+            name="taskCStartTime"
+            />
+        </label>
+        <label>
+            Koniec
+            <input
+            type="time"
+            id="taskCEndTime"
+            name="taskCEndTime"
+            />
+        </label>
+        </div>
+
+        <div class="change-row">
+        <h3>Zmiana A/B</h3>
+        <label>
+            Wariant przystanku
+            <select id="changeABStopId" name="changeABStopId">
+            <option value="">Wybierz wariant przystanku</option>
+            {variants.map((variant) => (
+                <option value={variant.id}>
+                {variant.stopName} {variant.number}
+                </option>
+            ))}
+            </select>
+        </label>
+        <label>
+            Kierunek
+            <select id="changeABDirectionId" name="changeABDirectionId">
+            <option value="">Wybierz kierunek</option>
+            {stops.map((stop) => (
+                <option value={stop.id}>{stop.name}</option>
+            ))}
+            </select>
+        </label>
+        </div>
+
+        <div class="change-row">
+        <h3>Zmiana B/C</h3>
+        <label>
+            Wariant przystanku
+            <select id="changeBCStopId" name="changeBCStopId">
+            <option value="">Wybierz wariant przystanku</option>
+            {variants.map((variant) => (
+                <option value={variant.id}>
+                {variant.stopName} {variant.number}
+                </option>
+            ))}
+            </select>
+        </label>
+        <label>
+            Kierunek
+            <select id="changeBCDirectionId" name="changeBCDirectionId">
+            <option value="">Wybierz kierunek</option>
+            {stops.map((stop) => (
+                <option value={stop.id}>{stop.name}</option>
+            ))}
+            </select>
+        </label>
+        </div>
+        <button type="submit" id="submitBrigade">
+            Dodaj brygadę
+        </button>
+      </form>
+    
+        <h2>Lista brygad</h2>
+      {brigadesError ? (
+        <p>Błąd pobierania brygad: {brigadesError}</p>
+      ) : (
+        <table>
+          <thead>
+            <tr>
+              <th>Linia</th>
+              <th>Dni nauki szkolnej</th>
+              <th>Ferie</th>
+              <th>Soboty i niedziele</th>
+              <th>Święta</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {brigades.map((brigade) => (
+              <tr>
+                <td>{brigade.name}</td>
+
+                <td>
+                  {brigade.normal.map((item) => item.number).join(", ")}
+                </td>
+
+                <td>
+                  {brigade.school_break.map((item) => item.number).join(", ")}
+                </td>
+
+                <td>
+                  {brigade.weekend.map((item) => item.number).join(", ")}
+                </td>
+
+                <td>
+                  {brigade.holiday.map((item) => item.number).join(", ")}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </main>
+
+  <style>
+
+/* =========================================
+   BRYG — STRONA BRYGAD
+========================================= */
+
+:global(*) {
+  box-sizing: border-box;
+}
+
+:global(html) {
+  min-height: 100%;
+  background: #f3f6f5;
+}
+
+:global(body) {
+  margin: 0;
+  min-height: 100vh;
+  background: #f3f6f5;
+  color: #1e293b;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* =========================================
+   NAWIGACJA
+========================================= */
+
+nav {
+  width: 100%;
+  padding: 16px max(24px, calc((100% - 1200px) / 2));
+  background: #123b32;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #ecfdf5;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+nav a::before {
+  content: "←";
+  font-size: 1.2rem;
+}
+
+nav a:hover {
+  color: #86efac;
+}
+
+/* =========================================
+   GŁÓWNY UKŁAD
+========================================= */
+
+main {
+  width: min(1200px, calc(100% - 40px));
+  margin: 36px auto 60px;
+}
+
+main > h1 {
+  margin: 0 0 32px;
+  padding-bottom: 18px;
+  border-bottom: 3px solid #059669;
+  color: #123b32;
+  font-size: clamp(2rem, 4vw, 2.7rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+main > h2 {
+  margin: 38px 0 20px;
+  color: #123b32;
+  font-size: 1.45rem;
+  font-weight: 750;
+}
+
+main > h2:first-of-type {
+  margin-top: 0;
+}
+
+/* =========================================
+   FORMULARZ
+========================================= */
+
+#brigadeForm {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  margin: 0 auto 48px;
+}
+
+/* Sekcje formularza */
+
+.brigade-row,
+.task-row,
+.change-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 18px;
+  padding: 24px;
+  border: 1px solid #e2e8e5;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.045);
+  transition: box-shadow 0.2s, border-color 0.2s;
+}
+
+.brigade-row:hover,
+.task-row:hover,
+.change-row:hover {
+  box-shadow: 0 5px 18px rgba(15, 23, 42, 0.07);
+}
+
+/* Nagłówki sekcji */
+
+.brigade-row h3,
+.task-row h3,
+.change-row h3 {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e5e7eb;
+  color: #123b32;
+  font-size: 1.15rem;
+  font-weight: 750;
+}
+
+/* Główna sekcja brygady */
+
+.brigade-row {
+  border-top: 4px solid #123b32;
+}
+
+/* Sekcje zadań */
+
+.task-row {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.task-row h3 {
+  color: #166534;
+  border-color: #bbf7d0;
+}
+
+/* Sekcje zmian */
+
+.change-row {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+}
+
+.change-row h3 {
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+
+/* =========================================
+   ETYKIETY I POLA
+========================================= */
+
+#brigadeForm label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  color: #334155;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+#brigadeForm input,
+#brigadeForm select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 11px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #fff;
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 1rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+#brigadeForm input::placeholder {
+  color: #94a3b8;
+}
+
+#brigadeForm input:hover,
+#brigadeForm select:hover {
+  border-color: #94a3b8;
+}
+
+#brigadeForm input:focus,
+#brigadeForm select:focus {
+  outline: none;
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.14);
+}
+
+/* Pola godzin */
+
+#brigadeForm input[type="time"] {
+  min-height: 52px;
+  font-size: 1.1rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================
+   PRZYCISK DODAWANIA
+========================================= */
+
+#submitBrigade {
+  width: 100%;
+  min-height: 56px;
+  margin-top: 4px;
+  padding: 15px 24px;
+  border: none;
+  border-radius: 12px;
+  background: #059669;
+  color: #fff;
+  font-family: inherit;
+  font-size: 1.05rem;
+  font-weight: 750;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(5, 150, 105, 0.18);
+  transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+}
+
+#submitBrigade:hover:not(:disabled) {
+  background: #047857;
+  box-shadow: 0 6px 15px rgba(5, 150, 105, 0.25);
+  transform: translateY(-1px);
+}
+
+#submitBrigade:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+#submitBrigade:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* =========================================
+   LISTA BRYGAD — TABELA
+========================================= */
+
+main > table {
+  width: 100%;
+  margin: 0 0 40px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border: 1px solid #e2e8e5;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.045);
+}
+
+main > table th {
+  padding: 16px 18px;
+  background: #123b32;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-align: left;
+  line-height: 1.4;
+}
+
+main > table td {
+  padding: 16px 18px;
+  border-bottom: 1px solid #e5e7eb;
+  color: #334155;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  vertical-align: middle;
+}
+
+main > table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+main > table tbody tr:nth-child(even) {
+  background: #f8faf9;
+}
+
+main > table tbody tr:hover {
+  background: #ecfdf5;
+}
+
+main > table td:first-child {
+  color: #123b32;
+  font-weight: 750;
+}
+
+/* Pusta lista */
+
+main > table tbody:empty::after {
+  content: "Brak dodanych brygad.";
+  display: table-cell;
+  padding: 20px;
+  color: #64748b;
+}
+
+/* =========================================
+   KOMUNIKATY
+========================================= */
+
+main > p {
+  margin: 16px 0;
+  padding: 16px 18px;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #991b1b;
+  line-height: 1.5;
+}
+
+/* =========================================
+   TABLET
+========================================= */
+
+@media (max-width: 800px) {
+  main {
+    width: calc(100% - 32px);
+    margin-top: 28px;
+  }
+
+  .brigade-row,
+  .task-row,
+  .change-row {
+    gap: 15px;
+    padding: 20px;
+  }
+
+  main > table th,
+  main > table td {
+    padding: 13px 12px;
+    font-size: 0.85rem;
+  }
+}
+
+/* =========================================
+   TELEFON
+========================================= */
+
+@media (max-width: 600px) {
+  nav {
+    padding: 15px 18px;
+  }
+
+  main {
+    width: calc(100% - 24px);
+    margin: 22px auto 40px;
+  }
+
+  main > h1 {
+    margin-bottom: 26px;
+    padding-bottom: 14px;
+  }
+
+  main > h2 {
+    margin-top: 30px;
+    font-size: 1.25rem;
+  }
+
+  #brigadeForm {
+    gap: 13px;
+    margin-bottom: 36px;
+  }
+
+  .brigade-row,
+  .task-row,
+  .change-row {
+    grid-template-columns: 1fr;
+    gap: 14px;
+    padding: 17px;
+    border-radius: 12px;
+  }
+
+  .brigade-row h3,
+  .task-row h3,
+  .change-row h3 {
+    font-size: 1.05rem;
+    padding-bottom: 11px;
+  }
+
+  #brigadeForm label {
+    font-size: 0.88rem;
+  }
+
+  #brigadeForm input,
+  #brigadeForm select {
+    min-height: 50px;
+    font-size: 16px;
+  }
+
+  #brigadeForm input[type="time"] {
+    min-height: 54px;
+    font-size: 18px;
+  }
+
+  #submitBrigade {
+    position: sticky;
+    bottom: 10px;
+    z-index: 5;
+    min-height: 56px;
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  }
+
+  /* Tabela z przewijaniem poziomym */
+
+  main > table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+    border-radius: 10px;
+  }
+
+  main > table th,
+  main > table td {
+    padding: 13px 14px;
+    font-size: 0.82rem;
+  }
+}
+
+/* =========================================
+   MAŁE TELEFONY
+========================================= */
+
+@media (max-width: 360px) {
+  main {
+    width: calc(100% - 18px);
+  }
+
+  .brigade-row,
+  .task-row,
+  .change-row {
+    padding: 13px;
+  }
+
+  #brigadeForm input,
+  #brigadeForm select {
+    padding: 10px;
+  }
+}
+
+  </style>
+
+
+<script>
+  interface SavedFormData {
+    lineId: string;
+    brigadeNumber: number;
+    dayType: string;
+    changeABStopId: string;
+    changeABDirectionId: string;
+  }
+
+  const form = document.querySelector<HTMLFormElement>("#brigadeForm");
+  const submitButton = document.querySelector<HTMLButtonElement>("#submitBrigade");
+
+  const storageKey = "brigadeFormData";
+
+  function getInputValue(id: string): string {
+    return document.querySelector<HTMLInputElement>(`#${id}`)?.value.trim() ?? "";
+  }
+
+  function getSelectValue(id: string): string {
+    return document.querySelector<HTMLSelectElement>(`#${id}`)?.value ?? "";
+  }
+
+  function addTask(
+    tasks: Array<{
+      startTime: string;
+      endTime: string;
+      shiftType: string;
+    }>,
+    startId: string,
+    endId: string,
+    shiftType: string
+  ): boolean {
+    const startTime = getInputValue(startId);
+    const endTime = getInputValue(endId);
+
+    // Obie godziny puste – pomijamy zadanie.
+    if (!startTime && !endTime) {
+      return true;
+    }
+
+    // Wypełniono tylko jedną godzinę.
+    if (!startTime || !endTime) {
+      alert(`Uzupełnij obie godziny zadania ${shiftType.toUpperCase()}.`);
+      return false;
+    }
+
+    tasks.push({
+      startTime,
+      endTime,
+      shiftType
+    });
+
+    return true;
+  }
+
+  function addChange(
+    changes: Array<{
+      changeType: string;
+      changeStopId: number;
+      changeDirectionId: number | null;
+    }>,
+    stopIdField: string,
+    directionIdField: string,
+    changeType: string
+  ): boolean {
+    const stopId = getSelectValue(stopIdField);
+    const directionId = getSelectValue(directionIdField);
+
+    // Nie wybrano wariantu ani kierunku – pomijamy zmianę.
+    if (!stopId && !directionId) {
+      return true;
+    }
+
+    // Kierunek bez wariantu przystanku jest niepoprawny.
+    if (!stopId) {
+      alert(`Wybierz wariant przystanku dla zmiany ${changeType.toUpperCase()}.`);
+      return false;
+    }
+
+    changes.push({
+      changeType,
+      changeStopId: Number(stopId),
+      changeDirectionId: directionId ? Number(directionId) : null
+    });
+
+    return true;
+  }
+
+  // Przywracanie danych z localStorage.
+  function restoreFormData() {
+    try {
+      const saved = localStorage.getItem(storageKey);
+
+      if (!saved) return;
+
+      const data: SavedFormData = JSON.parse(saved);
+
+      const lineSelect = document.querySelector<HTMLSelectElement>("#lineId");
+      const dayTypeSelect = document.querySelector<HTMLSelectElement>("#dayType");
+      const changeStopSelect = document.querySelector<HTMLSelectElement>("#changeABStopId");
+      const changeDirectionSelect = document.querySelector<HTMLSelectElement>("#changeABDirectionId");
+
+      if (lineSelect && [...lineSelect.options].some(option => option.value === data.lineId)) {
+        lineSelect.value = data.lineId;
+      }
+
+      if (dayTypeSelect && [...dayTypeSelect.options].some(option => option.value === data.dayType)) {
+        dayTypeSelect.value = data.dayType;
+      }
+
+      if (changeStopSelect && [...changeStopSelect.options].some(option => option.value === data.changeABStopId)) {
+        changeStopSelect.value = data.changeABStopId;
+      }
+
+      if (changeDirectionSelect && [...changeDirectionSelect.options].some(option => option.value === data.changeABDirectionId)) {
+        changeDirectionSelect.value = data.changeABDirectionId;
+      }
+
+      const brigadeNumberInput = document.querySelector<HTMLInputElement>("#brigadeNumber");
+
+      if (brigadeNumberInput && Number.isInteger(data.brigadeNumber)) {
+        brigadeNumberInput.value = String(data.brigadeNumber + 1);
+      }
+    } catch (error) {
+      console.error("Błąd odczytu localStorage:", error);
+    }
+  }
+
+  restoreFormData();
+
+  form?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    if (!form.reportValidity()) return;
+
+    const brigadeNumber = Number(getInputValue("brigadeNumber"));
+    const lineId = Number(getSelectValue("lineId"));
+    const dayType = getSelectValue("dayType");
+
+    if (!Number.isInteger(brigadeNumber) || brigadeNumber < 1) {
+      alert("Podaj poprawny numer brygady.");
+      return;
+    }
+
+    if (!Number.isInteger(lineId) || lineId < 1) {
+      alert("Wybierz linię.");
+      return;
+    }
+
+    const schedulePdfUrl = getInputValue("schedulePdfUrl") || null;
+
+    // Budowanie zadań.
+    const tasks: Array<{
+      startTime: string;
+      endTime: string;
+      shiftType: string;
+    }> = [];
+
+    const tasksValid =
+      addTask(tasks, "taskAStartTime", "taskAEndTime", getSelectValue("taskAShiftType")) &&
+      addTask(tasks, "taskBStartTime", "taskBEndTime", "b") &&
+      addTask(tasks, "taskCStartTime", "taskCEndTime", "c");
+
+    if (!tasksValid) return;
+
+    // Budowanie zmian.
+    const changes: Array<{
+      changeType: string;
+      changeStopId: number;
+      changeDirectionId: number | null;
+    }> = [];
+
+    const changesValid =
+      addChange(changes, "changeABStopId", "changeABDirectionId", "a/b") &&
+      addChange(changes, "changeBCStopId", "changeBCDirectionId", "b/c");
+
+    if (!changesValid) return;
+
+    // Payload do API.
+    const payload = {
+      brigade: {
+        number: brigadeNumber,
+        lineId,
+        dayType,
+        schedulePdfUrl
+      },
+      tasks,
+      changes
+    };
+
+    console.log("Wysyłany payload:", payload);
+
+    try {
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.textContent = "Zapisywanie...";
+      }
+
+      const response = await fetch(
+        `${import.meta.env.PUBLIC_API_URL}/brigades`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        }
+      );
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || `Błąd API: ${response.status}`);
+      }
+
+      // Zapis danych do localStorage dopiero po udanym POST.
+      const savedData: SavedFormData = {
+        lineId: String(lineId),
+        brigadeNumber,
+        dayType,
+        changeABStopId: getSelectValue("changeABStopId"),
+        changeABDirectionId: getSelectValue("changeABDirectionId")
+      };
+
+      localStorage.setItem(storageKey, JSON.stringify(savedData));
+
+      alert("Brygada została dodana!");
+
+      // Po przeładowaniu formularz przywróci dane i zwiększy numer.
+      window.location.reload();
+
+    } catch (error) {
+      console.error("Błąd dodawania brygady:", error);
+      alert(`Nie udało się dodać brygady: ${error instanceof Error ? error.message : "Nieznany błąd"}`);
+
+      if (submitButton) {
+        submitButton.disabled = false;
+        submitButton.textContent = "Dodaj brygadę";
+      }
+    }
+  });
+
+  const taskAEndTime = document.querySelector<HTMLInputElement>("#taskAEndTime");
+    const taskBStartTime = document.querySelector<HTMLInputElement>("#taskBStartTime");
+
+    taskAEndTime?.addEventListener("change", () => {
+    if (taskBStartTime && taskAEndTime.value) {
+        taskBStartTime.value = taskAEndTime.value;
+    }
+    });
+</script>
+
   </body>
 </html>

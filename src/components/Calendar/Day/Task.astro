@@ -92,36 +92,40 @@ const sortedChanges = [...taskDay.changes].sort((a, b) => {
         <span class="task__endpoint-name">{endPoint.stop}</span>
     </div>
     </div>
-    {sortedChanges.length > 0 && (
-    <div class="task__drivers">
-        {sortedChanges.map(({ change, driver }) => (
+{sortedChanges.some(({ driver }) => driver !== null) && (
+  <div class="task__drivers">
+    {sortedChanges.map(({ change, driver }) => (
+      driver && (
         <div
-            class:list={[
+          class:list={[
             "task__driver",
             { "task__driver--modified": driver.isModified }
-            ]}
+          ]}
         >
-            <span class="task__driver-label">
+          <span class="task__driver-label">
             Zmiennik {change.type}:
-            </span>
+          </span>
 
-            <span class="task__driver-name">
+          <span class="task__driver-name">
             {[
-                driver.number,
-                driver.firstName,
-                driver.lastName
+              driver.number,
+              driver.firstName,
+              driver.lastName
             ].filter(Boolean).join(" ")}
-            </span>
+          </span>
         </div>
-        ))}
-    </div>
-    )}
+      )
+    ))}
+  </div>
+)}
 
-    <div class="task__vehicle">
-        <span class="task__vehicle-label">Pojazd:</span>
-        <span class="task__vehicle-number">{taskDay.vehicle.number}</span>
-        <span class="task__vehicle-fuel">{taskDay.vehicle.fuelType}</span>
-    </div>
+{taskDay.vehicle && (
+  <div class="task__vehicle">
+    <span class="task__vehicle-label">Pojazd:</span>
+    <span class="task__vehicle-number">{taskDay.vehicle.number}</span>
+    <span class="task__vehicle-fuel">{taskDay.vehicle.fuelType}</span>
+  </div>
+)}
 
     <div class="task__links">
   <a

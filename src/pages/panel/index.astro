@@ -26,5 +26,258 @@
         </ul>
       </nav>
     </main>
+
+    <style>
+
+/* =========================================
+   BRYG — PANEL ADMINISTRACYJNY
+========================================= */
+
+:global(*) {
+  box-sizing: border-box;
+}
+
+:global(html) {
+  min-height: 100%;
+  background: #f3f6f5;
+}
+
+:global(body) {
+  margin: 0;
+  min-height: 100vh;
+  background: #f3f6f5;
+  color: #1e293b;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* =========================================
+   NAWIGACJA GŁÓWNA
+========================================= */
+
+body > nav {
+  width: 100%;
+  padding: 16px max(24px, calc((100% - 1200px) / 2));
+  background: #123b32;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+body > nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #ecfdf5;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+body > nav a::before {
+  content: "←";
+  font-size: 1.2rem;
+}
+
+body > nav a:hover {
+  color: #86efac;
+}
+
+/* =========================================
+   GŁÓWNY UKŁAD
+========================================= */
+
+main {
+  width: min(1200px, calc(100% - 40px));
+  margin: 50px auto 60px;
+}
+
+main > h1 {
+  margin: 0 0 36px;
+  padding-bottom: 20px;
+  border-bottom: 3px solid #059669;
+  color: #123b32;
+  font-size: clamp(2rem, 4vw, 2.8rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+/* =========================================
+   MENU PANELU
+========================================= */
+
+main > nav {
+  width: 100%;
+}
+
+main > nav ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+main > nav li {
+  min-width: 0;
+}
+
+/* Kafelki */
+
+main > nav li a {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 190px;
+  padding: 30px;
+  overflow: hidden;
+  border: 1px solid #e2e8e5;
+  border-radius: 18px;
+  background: #fff;
+  color: #123b32;
+  font-size: 1.4rem;
+  font-weight: 750;
+  text-decoration: none;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.045);
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s,
+    border-color 0.2s,
+    background 0.2s;
+}
+
+/* Dekoracyjny pasek */
+
+main > nav li a::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 6px;
+  height: 100%;
+  background: #059669;
+  transition: width 0.2s;
+}
+
+/* Ikony */
+
+main > nav li a::after {
+  position: absolute;
+  right: 28px;
+  bottom: 24px;
+  color: #059669;
+  font-size: 2rem;
+  font-weight: 400;
+  opacity: 0.8;
+  transition: transform 0.2s;
+}
+
+main > nav li:nth-child(1) a::after {
+  content: "⌖";
+}
+
+main > nav li:nth-child(2) a::after {
+  content: "▤";
+}
+
+/* Efekt najechania */
+
+main > nav li a:hover {
+  transform: translateY(-4px);
+  border-color: #86efac;
+  background: #fcfffd;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.09);
+}
+
+main > nav li a:hover::before {
+  width: 9px;
+}
+
+main > nav li a:hover::after {
+  transform: translateX(5px);
+}
+
+/* Aktywacja klawiaturą */
+
+main > nav li a:focus-visible {
+  outline: 3px solid #059669;
+  outline-offset: 4px;
+}
+
+/* =========================================
+   TABLET
+========================================= */
+
+@media (max-width: 800px) {
+  main {
+    width: calc(100% - 32px);
+    margin-top: 36px;
+  }
+
+  main > nav ul {
+    gap: 18px;
+  }
+
+  main > nav li a {
+    min-height: 165px;
+    padding: 24px;
+    font-size: 1.25rem;
+  }
+}
+
+/* =========================================
+   TELEFON
+========================================= */
+
+@media (max-width: 600px) {
+  body > nav {
+    padding: 15px 18px;
+  }
+
+  main {
+    width: calc(100% - 24px);
+    margin: 28px auto 40px;
+  }
+
+  main > h1 {
+    margin-bottom: 26px;
+    padding-bottom: 15px;
+  }
+
+  main > nav ul {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  main > nav li a {
+    min-height: 125px;
+    padding: 22px;
+    border-radius: 14px;
+    font-size: 1.2rem;
+  }
+
+  main > nav li a::after {
+    right: 22px;
+    bottom: 17px;
+    font-size: 1.8rem;
+  }
+}
+
+/* =========================================
+   MAŁE TELEFONY
+========================================= */
+
+@media (max-width: 360px) {
+  main {
+    width: calc(100% - 18px);
+  }
+
+  main > nav li a {
+    min-height: 110px;
+    padding: 18px;
+  }
+}
+
+    </style>
   </body>
 </html>
